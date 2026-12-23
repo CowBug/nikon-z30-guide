@@ -79,11 +79,14 @@ ${allTitles}
     for (let attempt = 1; attempt <= 2; attempt++) {
       try {
         console.log(`[INFO] Attempting generation with ${model} (attempt ${attempt}) for Tip #${currentCount + 1}...`);
-        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 
         const response = await fetch(endpoint, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey
+          },
           body: JSON.stringify({
             contents: [{ parts: [{ text: prompt }] }],
             generationConfig: {
@@ -183,7 +186,7 @@ async function main() {
       console.log('[SUCCESS] 线上网站已自动更新上线：https://nikon-z30-guide.pages.dev');
     }
   } catch (err) {
-    console.error('[FAILED] 自动生成失败：', err);
+    console.error('[FAILED] 自动生成失败：', err?.message || 'Unknown error');
     process.exit(1);
   }
 }

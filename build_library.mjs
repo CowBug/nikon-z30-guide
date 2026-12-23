@@ -1978,5 +1978,8 @@ const htmlTemplate = `<!DOCTYPE html>
 </html>
 `;
 
+const publicDir = path.join(__dirname, 'public');
+fs.mkdirSync(publicDir, { recursive: true });
+fs.writeFileSync(path.join(publicDir, 'index.html'), htmlTemplate, 'utf8');
 fs.writeFileSync(path.join(__dirname, 'index.html'), htmlTemplate, 'utf8');
-console.log('Successfully built Mobile-optimized Library edition index.html!');
+console.log('Successfully built Mobile-optimized Library edition index.html & public/index.html!');

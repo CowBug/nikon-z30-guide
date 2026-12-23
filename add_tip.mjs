@@ -40,20 +40,8 @@ export function addTipToLibrary(tip) {
 
 export function deployToCloudflare() {
   console.log('[INFO] Deploying updated library to Cloudflare Pages...');
-  const tomlPath = 'C:\\Users\\Administrator\\AppData\\Roaming\\xdg.config\\.wrangler\\config\\default.toml';
-  const toml = fs.readFileSync(tomlPath, 'utf8');
-  const tokenMatch = toml.match(/oauth_token\s*=\s*"([^"]+)"/);
-  const token = tokenMatch ? tokenMatch[1] : '';
-  const accountId = '34d4c3a2d3ea6edd909be34b696bba80';
-  
-  const cmd = `npx wrangler pages deploy . --project-name=nikon-z30-guide --branch=main --commit-dirty=true`;
-  const env = {
-    ...process.env,
-    CLOUDFLARE_ACCOUNT_ID: accountId,
-    CLOUDFLARE_API_TOKEN: token
-  };
-
-  const output = execSync(cmd, { cwd: __dirname, env, encoding: 'utf8' });
+  const cmd = 'npx wrangler pages deploy public --project-name=nikon-z30-guide --branch=main --commit-dirty=true';
+  const output = execSync(cmd, { cwd: __dirname, env: process.env, encoding: 'utf8' });
   console.log(output);
   return output;
 }

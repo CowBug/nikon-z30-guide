@@ -33,7 +33,7 @@ jobs:
         run: |
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
-          git add tips_data.json index.html
+          git add tips_data.json index.html public/index.html
           git commit -m "Auto: 每日自动新增尼康Z30摄影技巧与图书库重构" || exit 0
           git push
 
