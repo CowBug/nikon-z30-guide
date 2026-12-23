@@ -35,7 +35,7 @@ ${allTitles}
    - portrait (人像与人文扫街纪实卷)
    - macro (微距特写与创意消除卷)
    - color (创意外观与色彩流派卷)
-5. 输出必须为纯 JSON，不要包含任何 markdown 代码块（如 \`\`\`json ），直接返回合法的 JSON 对象。
+5. 输出必须为纯 JSON，不要包含任何 markdown 代码块（如 \`\`\`json ），直接返回合法的 JSON 对象。字符串值内部如需使用引号，请一律使用中文引号「」或“”，避免未转义的英文双引号导致 JSON 解析失败。
 
 【JSON 格式规范】：
 {
@@ -69,16 +69,16 @@ ${allTitles}
     'gemini-3.8-flash'
   ];
 
-  let rawText = null;
+  let tipObj = null;
   let lastError = null;
 
   const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
   modelLoop:
   for (const model of candidateModels) {
-    for (let attempt = 1; attempt <= 2; attempt++) {
+    for (let attempt = 1; attempt <= 3; attempt++) {
       try {
-        console.log(`[INFO] Attempting generation with ${model} (attempt ${attempt}) for Tip #${currentCount + 1}...`);
+        console.log(`[INFO] Attempting generation with ${model} (attempt ${attempt}/3) for Tip #${currentCount + 1}...`);
         const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 
         const response = await fetch(endpoint, {
@@ -98,34 +98,41 @@ ${allTitles}
 
         if (!response.ok) {
           const errText = await response.text();
-          console.warn(`[WARN] Model ${model} returned status ${response.status}. Attempt ${attempt}/2.`);
+          console.warn(`[WARN] Model ${model} returned status ${response.status}. Attempt ${attempt}/3.`);
           lastError = new Error(`Gemini API Error (${response.status}): ${errText}`);
           if (response.status === 503 || response.status === 429) {
-            await sleep(2500 * attempt);
+            await sleep(10000 * attempt);
             continue;
           }
           break; // other errors skip to next model
         }
 
         const result = await response.json();
-        rawText = result.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (rawText) {
-          console.log(`[SUCCESS] Generated successfully using ${model}!`);
-          break modelLoop;
+        const rawText = result.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!rawText) {
+          throw new Error(`Empty response text from ${model}`);
         }
+
+        const cleanedText = rawText.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+        const parsed = JSON.parse(cleanedText);
+        if (!parsed || typeof parsed.title !== 'string' || !Array.isArray(parsed.steps) || !Array.isArray(parsed.params)) {
+          throw new Error(`Invalid JSON schema from ${model}`);
+        }
+
+        tipObj = parsed;
+        console.log(`[SUCCESS] Generated successfully using ${model}!`);
+        break modelLoop;
       } catch (e) {
-        console.warn(`[WARN] Model ${model} attempt ${attempt} failed with: ${e.message}`);
+        console.warn(`[WARN] Model ${model} attempt ${attempt}/3 failed with: ${e.message}`);
         lastError = e;
-        await sleep(2000);
+        await sleep(3000);
       }
     }
   }
 
-  if (!rawText) {
+  if (!tipObj) {
     throw lastError || new Error('All Gemini model candidates failed');
   }
-
-  const tipObj = JSON.parse(rawText.trim());
 
   // Duplicate verification against all existing tips
   const dupIssue = checkDuplicate(tipObj, data.tips);
